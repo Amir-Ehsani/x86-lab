@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="sharp" data-buttons="solid" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="description" content="Write Intel-syntax assembly and follow each instruction through registers, flags, and memory.">
+  <meta name="theme-color" content="#f5f4ed">
+  <meta property="og:title" content="Assembly Playground · x86 Lab">
+  <meta property="og:description" content="Step through 8086, IA-32, and x86-64 assembly in your browser.">
+  <title>Assembly Playground · x86 Lab</title>
+  <link rel="icon" href="chip.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/motion/motion.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="entrance.js"></script>
+  <script defer src="node_modules/@alexaltea/keystone-js/dist/keystone.js"></script>
+  <script defer src="node_modules/@alexaltea/unicorn-js/dist/unicorn_x86.js"></script>
+  <script defer src="node_modules/@alexaltea/capstone-js/dist/capstone.js"></script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-chip" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/><rect x="9" y="9" width="6" height="6" rx=".5"/><path d="M9 3v3m6-3v3M9 18v3m6-3v3M3 9h3m-3 6h3m12-6h3m-3 6h3"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2v14m-5-11h2m6 0h2"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 13 8-13 8Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="3"/></symbol>
+    <symbol id="i-step" viewBox="0 0 24 24"><path d="m5 6 9 6-9 6V6Zm12 0v12"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m19 6-9 6 9 6V6ZM7 6v12"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 6-6 6 6 6m8-12 6 6-6 6m-3-15-2 18"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 5 6 6-6 6m9 0h7"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.6 2.6 0 1 1 4 2.3c-1.2.7-1.5 1.2-1.5 2.2m0 3h.01"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M13 5h6v6m0-6-9 9m7 0v5H5V7h5"/></symbol>
+  </svg>
+  <a class="skip-link" href="#editor">Skip to editor</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top" aria-label="x86 Lab home">
+        <span class="brand-mark"><svg class="icon"><use href="#i-chip"/></svg></span><span>x86<span class="brand-gap"> Lab</span></span>
+      </a>
+      <div class="header-actions">
+        <span class="local-indicator"><i></i> Runs on your device</span>
+        <button class="btn theme-button" id="theme-toggle" type="button" aria-label="Switch to light theme">Light theme</button>
+        <button class="btn reference-button" id="reference" type="button"><svg class="icon"><use href="#i-book"/></svg><span>Instruction guide</span></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="wrap">
+        <div class="intro">
+          <div>
+            <h1>Assembly workspace</h1>
+          </div>
+          <p>Editor, register state and instruction trace</p>
+        </div>
+
+        <div class="workbench app-frame">
+          <div class="toolbar" aria-label="Execution controls">
+            <div class="transport">
+              <button class="btn btn--primary run" id="run" type="button" aria-keyshortcuts="F9"><svg class="icon"><use href="#i-play"/></svg><span>Run program</span></button>
+              <button class="btn btn--secondary step" id="step" type="button" aria-label="Step instruction" title="Step instruction (F8)" aria-keyshortcuts="F8" disabled><svg class="icon"><use href="#i-step"/></svg><span>Step</span><kbd>F8</kbd></button>
+              <button class="btn btn--secondary icon-button" id="back" type="button" aria-label="Step back" title="Step back (Shift+F8)" aria-keyshortcuts="Shift+F8" disabled><svg class="icon"><use href="#i-back"/></svg></button>
+              <button class="btn btn--secondary icon-button reset" id="reset" type="button" aria-label="Reset CPU" title="Reset CPU"><svg class="icon"><use href="#i-reset"/></svg></button>
+            </div>
+            <div class="config">
+              <label class="speed-control" for="speed"><span>Execution speed <output id="speed-label" for="speed">0.68 s / instruction</output></span><input type="range" id="speed" min="0" max="18" step="1" value="12" aria-label="Execution speed"><span class="speed-ends"><span>30 s / step</span><span>Max</span></span></label>
+              <label class="select-wrap mode-select"><svg class="icon"><use href="#i-chip"/></svg><select id="mode" aria-label="CPU mode"><option value="16">8086 · 16-bit</option><option value="32">IA-32 · 32-bit</option><option value="64" selected>x86-64 · 64-bit</option></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+            </div>
+          </div>
+
+          <div id="program-message" class="program-message" role="status" hidden></div>
+          <section class="watch-section" aria-labelledby="watch-title">
+            <header class="watch-head"><div><h2 id="watch-title">Register watch</h2><span>Live values · bit view</span></div><button type="button" class="btn" id="watch-manage">Choose registers <span aria-hidden="true">＋</span></button></header>
+            <div id="watch-cards" class="watch-cards"></div>
+          </section>
+          <div class="panes">
+            <section class="pane editor-pane" aria-labelledby="editor-title">
+              <header class="pane-head">
+                <h2 id="editor-title"><svg class="icon"><use href="#i-code"/></svg> Source editor</h2>
+                <label class="select-wrap examples"><select id="examples" aria-label="Load a program" title="Load a program"><option value="">Load example</option></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+              </header>
+              <div class="file-bar"><span class="file-icon">ASM</span><span>main.asm</span></div>
+              <div class="editor">
+                <div class="editor-gutter" aria-hidden="true"><div id="line-numbers"></div></div>
+                <div class="editor-text">
+                  <div id="source-display" class="source-display" aria-hidden="true"></div>
+                  <textarea id="editor" aria-label="Assembly source" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" wrap="off"></textarea>
+                </div>
+              </div>
+              <div class="pane-foot">
+                <span><i class="syntax-dot"></i> Intel syntax</span><span id="source-meta">Ln 1, Col 1</span>
+              </div>
+            </section>
+
+            <section class="pane cpu-pane" aria-labelledby="cpu-title">
+              <header class="pane-head">
+                <h2 id="cpu-title"><svg class="icon"><use href="#i-chip"/></svg> CPU dataflow</h2>
+                <span class="cpu-status" id="cpu-status" role="status"><i></i> Starting</span>
+              </header>
+              <div class="cpu-view" id="cpu-view" data-visual>
+                <canvas id="wires" aria-hidden="true"></canvas>
+                <div class="signal instruction" id="flow-instruction"><span id="flow-instruction-label">Next instruction</span><strong id="flow-code">MOV EBX, 0x39</strong></div>
+                <div class="signal source" id="flow-source"><span>Source</span><strong id="flow-read-name">Immediate</strong><small id="flow-read-value">0x39</small></div>
+                <div class="processor" id="flow-core"><div class="processor-inner"><svg class="icon"><use href="#i-chip"/></svg><strong id="flow-op">MOV</strong><span id="flow-core-label">TRANSFER</span></div></div>
+                <div class="signal destination" id="flow-target"><span>Destination</span><strong id="flow-write-name">EBX</strong><small id="flow-write-value">0x00000000</small></div>
+                <div class="signal flow-flags" id="flow-flags"><span>FLAGS</span><strong id="flow-flag-value">No changes</strong></div>
+                <div class="signal flow-memory" id="flow-memory"><span>MEMORY</span><strong id="flow-memory-value">No access</strong></div>
+              </div>
+              <div class="pipeline" aria-label="Instruction phases">
+                <span class="stage active">Fetch</span><b></b><span class="stage">Decode</span><b></b><span class="stage">Execute</span><b></b><span class="stage">Writeback</span>
+              </div>
+            </section>
+
+            <section class="pane inspector" aria-labelledby="inspector-title">
+              <header class="pane-head">
+                <h2 id="inspector-title"><svg class="icon"><use href="#i-layers"/></svg> Inspector</h2>
+                <button type="button" class="format" id="format" title="Toggle hexadecimal and decimal values" aria-label="Toggle number format"><span id="format-prefix">0x</span> <span id="format-name">HEX</span></button>
+              </header>
+              <div class="inspector-tabs" role="tablist" aria-label="CPU state">
+                <button type="button" id="tab-registers" aria-controls="registers-panel" role="tab" aria-selected="true">Registers</button>
+                <button type="button" id="tab-flags" aria-controls="flags-panel" role="tab" aria-selected="false" tabindex="-1">Flags</button>
+                <button type="button" id="tab-memory" aria-controls="memory-panel" role="tab" aria-selected="false" tabindex="-1">Memory</button>
+              </div>
+              <div id="registers-panel" role="tabpanel" aria-labelledby="tab-registers" class="inspect-panel registers-panel">
+                <label class="select-wrap bank"><select id="register-group" aria-label="Register bank"></select><svg class="icon"><use href="#i-chevron"/></svg></label>
+                <div class="register-filters"><label class="select-wrap"><select id="register-width" aria-label="Register size"><option value="all">All sizes</option><option value="8">8-bit</option><option value="16">16-bit</option><option value="32">32-bit</option><option value="64">64-bit</option><option value="80">80-bit</option><option value="128">128-bit</option><option value="256">256-bit</option><option value="512">512-bit</option><option value="8192">8192-bit</option></select><svg class="icon"><use href="#i-chevron"/></svg></label><input id="register-search" type="search" aria-label="Search registers" placeholder="Find register…" spellcheck="false"></div>
+                <div id="register-list" class="register-list"></div>
+              </div>
+              <div id="flags-panel" role="tabpanel" aria-labelledby="tab-flags" class="inspect-panel flags-panel" hidden>
+                <div class="bank flag-bank"><strong id="flags-name">EFLAGS</strong><code id="flags-value">0x00000002</code></div>
+                <div class="register-list" id="flag-list"></div>
+              </div>
+              <div id="memory-panel" role="tabpanel" aria-labelledby="tab-memory" class="inspect-panel memory-panel" hidden>
+                <form class="memory-controls" id="memory-form">
+                  <input type="text" id="memory-address" aria-label="Memory address" value="0x0200" spellcheck="false">
+                  <button class="btn btn--secondary" type="submit">Go</button>
+                  <button class="btn btn--secondary" type="button" id="memory-stack">Stack</button>
+                </form>
+                <p id="memory-error" role="status" hidden></p>
+                <div id="memory-list" class="memory-list"></div>
+              </div>
+              <div class="pane-foot inspector-foot" id="inspector-foot"><span>Click a register to inspect its bits</span></div>
+            </section>
+          </div>
+
+          <section class="trace" aria-labelledby="trace-title">
+            <header class="trace-head">
+              <h2 id="trace-title"><svg class="icon"><use href="#i-terminal"/></svg> Execution trace</h2>
+              <div><span id="trace-counter">0 instructions executed</span><button class="btn trace-toggle" type="button" id="trace-toggle" aria-controls="trace-body" aria-expanded="true" aria-label="Collapse execution trace"><svg class="icon"><use href="#i-chevron"/></svg></button></div>
+            </header>
+            <div class="trace-body" id="trace-body">
+              <div class="trace-grid trace-labels" aria-hidden="true"><span>Step</span><span>Instruction</span><span>Effect</span><span>Status</span></div>
+              <div class="trace-scroll" id="trace-rows" aria-label="Instruction trace"></div>
+            </div>
+          </section>
+          <section class="console-output" id="console-output" aria-labelledby="output-title" hidden>
+            <h2 id="output-title"><svg class="icon"><use href="#i-terminal"/></svg> Program output</h2>
+            <pre id="output" tabindex="0"></pre>
+          </section>
+        </div>
+        <div class="workbench-foot"><a class="author-credit" href="https://amir-ehsani.xyz" target="_blank" rel="noopener">built by amir ehsani <svg class="icon"><use href="#i-external"/></svg></a><span><kbd>F8</kbd> Step <kbd>F9</kbd> Run or pause</span></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="watch-dialog" class="dialog" aria-labelledby="watch-dialog-title">
+    <div class="dialog-head"><h2 id="watch-dialog-title">Choose registers to watch</h2><form method="dialog"><button class="btn icon-button" aria-label="Close register selection"><svg class="icon"><use href="#i-close"/></svg></button></form></div>
+    <div class="dialog-body"><label class="watch-search-label" for="watch-search">Find a register</label><input type="search" id="watch-search" placeholder="RAX, AL, XMM0…" spellcheck="false"><p>Selected registers stay above the editor. Their values update with every step.</p><div id="watch-options" class="watch-options"></div></div>
+  </dialog>
+  <dialog id="guide-dialog" class="dialog" aria-labelledby="guide-title">
+    <div class="dialog-head"><h2 id="guide-title">Instruction guide</h2><form method="dialog"><button class="btn icon-button" aria-label="Close instruction guide"><svg class="icon"><use href="#i-close"/></svg></button></form></div>
+    <div class="dialog-body">
+      <p>Use Intel syntax with the destination first. Type <code>mov ebx, 0x39</code> and <code>mov eax, ebx</code> on separate lines, then press <kbd>F8</kbd> twice to move 57 into <code>EAX</code>.</p>
+      <div class="guide-notes">
+        <h3>Keyboard controls</h3>
+        <p><kbd>F8</kbd> steps, <kbd>Shift</kbd> + <kbd>F8</kbd> reverses the last step, and <kbd>F9</kbd> runs or pauses. Press <kbd>Esc</kbd> and then <kbd>Tab</kbd> to move focus out of the editor.</p>
+        <h3>Writing a program</h3>
+        <p>Use <code>;</code> for comments, <code>name:</code> for labels, and brackets for memory. Give a memory operand a size when the instruction cannot infer it, as in <code>mov dword [0x200], 7</code>. Declare initialized data with <code>db</code>, <code>dw</code>, <code>dd</code>, or <code>dq</code>.</p>
+        <h3>CPU model</h3>
+        <p>Keystone assembles your source into machine code and Unicorn executes it. The instruction pointer shows a byte address. The diagram shows decoded operands, observed memory accesses, and changes to register and flag values. Step back restores the CPU and any bytes the instruction wrote.</p>
+        <p>Programs have 1 MiB of sandbox memory. The console handles Linux <code>write</code> and <code>exit</code>, plus DOS interrupt <code>21h</code> services for printing and exiting. Programs that require a full operating system, firmware, devices, external files, or unsupported CPU extensions need another environment.</p>
+        <p>Intel syntax accepts the data directives shown here and simple <code>section</code> declarations. The inspector marks register families that are available as references for the selected mode.</p>
+        <p>Use 8086 mode for <code>AX</code> and <code>BX</code>, IA-32 for <code>EAX</code> and <code>EBX</code>, and x86-64 for <code>RAX</code>, <code>RBX</code>, and <code>R8–R15</code>. Instruction forms depend on the selected mode.</p>
+      </div>
+      <h3>Common instructions</h3>
+      <p>The instruction list below is a quick reference. You can enter other instructions supported by the assembler and CPU emulator, including floating-point, bit operations, string operations, and SIMD. Register banks show live emulator state. Entries labeled Reference describe extensions outside this engine’s execution support.</p>
+      <div id="guide-groups"></div>
+      <a class="guide-link" href="https://www.intel.com/content/www/us/en/developer/articles/technical/intel-sdm.html" target="_blank" rel="noopener">Intel architecture manuals <svg class="icon"><use href="#i-external"/></svg></a>
+    </div>
+  </dialog>
+
+  <dialog id="register-dialog" class="dialog register-dialog" aria-labelledby="register-title">
+    <div class="dialog-head"><h2 id="register-title">Register</h2><form method="dialog"><button class="btn icon-button" aria-label="Close register details"><svg class="icon"><use href="#i-close"/></svg></button></form></div>
+    <div class="dialog-body" id="register-detail"></div>
+  </dialog>
+</body>
+</html>

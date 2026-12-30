@@ -1,0 +1,7 @@
+.taste-skill/
+node_modules/
+dist/
+release/
+release-*/
+shots/
+__pycache__/

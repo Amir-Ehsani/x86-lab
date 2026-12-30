@@ -1,0 +1,36 @@
+{
+  "name": "x86-lab",
+  "productName": "x86 Lab",
+  "version": "1.2.0",
+  "description": "An interactive x86 assembly playground with live register watches.",
+  "author": "Amir Ehsani",
+  "homepage": "https://amir-ehsani.xyz",
+  "private": true,
+  "type": "module",
+  "main": "desktop.mjs",
+  "scripts": {
+    "start": "electron .",
+    "portable:win": "electron-builder --win portable --x64",
+    "package:win": "electron-packager . \"x86 Lab\" --platform=win32 --arch=x64 --out=dist --asar --icon=assets/chip.ico \"--ignore=^/\\.taste-skill\" \"--ignore=^/shots\" \"--ignore=^/node_modules/(?!@alexaltea(?:/|$))\" --no-prune --overwrite"
+  },
+  "build": {
+    "appId": "xyz.amir-ehsani.x86lab",
+    "productName": "x86 Lab",
+    "electronDist": "node_modules/electron/dist",
+    "npmRebuild": false,
+    "directories": { "output": "release" },
+    "files": ["desktop.mjs", "app.js", "cpu.js", "machine.js", "entrance.js", "index.html", "styles.css", "chip.svg", "assets/**/*", "README.md", "package.json"],
+    "win": { "target": ["portable"], "icon": "assets/chip.ico", "signAndEditExecutable": false },
+    "portable": { "artifactName": "x86-Lab-${version}-Portable.exe", "requestExecutionLevel": "user" }
+  },
+  "dependencies": {
+    "@alexaltea/capstone-js": "5.0.9",
+    "@alexaltea/keystone-js": "0.9.2",
+    "@alexaltea/unicorn-js": "2.1.4"
+  },
+  "devDependencies": {
+    "@electron/packager": "18.4.4",
+    "electron": "39.8.10",
+    "electron-builder": "26.18.0"
+  }
+}
