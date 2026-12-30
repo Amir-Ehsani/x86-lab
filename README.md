@@ -1,21 +1,96 @@
+<div align="center">
+
 # x86 Lab
 
-x86 Lab is a Windows assembly playground built by [Amir Ehsani](https://amir-ehsani.xyz). Write Intel-syntax assembly, execute it on an emulated CPU, and inspect registers, flags, memory, and the execution trace.
+### Write assembly. Watch the CPU execute it.
 
-The portable Windows executable runs without installation. The launcher extracts its runtime into a temporary folder. Builds created with `npm run portable:win` appear in `release`, with names such as `x86-Lab-1.2.0-Portable.exe`.
+A Windows assembly playground with live register watches, CPU dataflow, and reversible stepping.
 
-The default mode is x86-64. Use the theme button for light or dark appearance. Star a register in the inspector, or choose registers above the editor, to watch its value and low bits. Filter by register width or search for a name. The speed slider ranges from one instruction every 30 seconds to maximum speed. Preferences and register selections are saved locally.
+**Windows x64** · **Portable executable** · **16 / 32 / 64-bit x86**
 
-Choose 16-bit real mode, 32-bit IA-32, or 64-bit x86. Write Intel-syntax assembly or load a program from the example menu. **F8** advances one emulator step, **Shift+F8** reverses it, and **F9** runs or pauses. The inspector shows register aliases, flags, and memory. The execution trace links back to source lines.
+[Releases](https://github.com/Amir-Ehsani/x86-lab/releases) · [Getting started](#getting-started) · [Build from source](#build-from-source) · [Amir Ehsani](https://amir-ehsani.xyz)
 
-Keystone assembles source into machine code, Capstone decodes the instructions, and Unicorn runs the bytes locally. The memory sandbox is 1 MiB. The console provides Linux-style write and exit calls and a few DOS console services. Running OS-dependent programs, native binaries, and programs that use unsupported extensions requires a different environment. The inspector labels registers available as architecture references.
+</div>
 
-## Develop or rebuild
+![x86 Lab in dark mode with source editor, register watches, CPU dataflow, and execution trace](docs/images/workspace-dark.png)
 
-Run `npm ci`, then `npm start` to open the desktop window. Run `npm run portable:win` to rebuild the portable Windows x64 executable.
+<details>
+<summary>View the light theme</summary>
 
-Use Node.js 22.12 or newer for the build tooling. The repository includes the source and dependency lockfile. Generated executables, dependencies, local test profiles, and screenshots are excluded from Git.
+![x86 Lab in light mode](docs/images/workspace-light.png)
 
-The light and dark themes use neutral surfaces and blue accents based on [Primer's color guidance](https://primer.style/product/getting-started/foundations/color-usage/).
+</details>
 
-The app uses [Keystone.js](https://github.com/AlexAltea/keystone.js), [Capstone.js](https://github.com/AlexAltea/capstone.js), and [Unicorn.js](https://github.com/AlexAltea/unicorn.js). Their licenses and source links remain with their packages.
+## Follow every instruction
+
+Enter Intel-syntax assembly and step through its execution. Watch register values, flags, and memory change together. Pin the registers you care about above the editor and follow their values and low bits as the program runs.
+
+| Workspace | What you can do |
+| --- | --- |
+| Source editor | Write your own programs or load a built-in example. |
+| CPU dataflow | Follow decoded operands, memory accesses, and register changes. |
+| Register watch | Star registers to keep their values and bit patterns above the editor. |
+| Inspector | Search by name, filter by bit width, and inspect aliases, flags, and memory. |
+| Execution trace | Review each executed instruction and jump to its source line. |
+| Speed control | Choose a pace from one instruction every 30 seconds to maximum speed. |
+| Console | Display output through supported Linux and DOS console services. |
+
+The workspace starts in **x86-64** mode. You can also select **IA-32** or **16-bit real mode**. Light and dark themes, CPU mode, source code, speed, and watched registers are saved locally.
+
+## Getting started
+
+1. Open [Releases](https://github.com/Amir-Ehsani/x86-lab/releases) and select the Windows x64 portable asset.
+2. Run `x86-Lab-1.2.0-Portable.exe`.
+3. Enter a program, then press **F8** to step or **F9** to run.
+
+The single executable contains the app and its runtime. It extracts into a temporary folder when launched and runs without installation. You can move the executable to another folder and launch it there.
+
+```asm
+; Load 57 into RBX, then copy it into RAX.
+mov rbx, 0x39
+mov rax, rbx
+hlt
+```
+
+After two steps, both `RBX` and `RAX` contain `0x39`. Use the stars beside registers or **Choose registers** to add them to the watch area.
+
+### Keyboard controls
+
+| Shortcut | Action |
+| --- | --- |
+| `F8` | Execute one step |
+| `Shift + F8` | Reverse the previous step |
+| `F9` | Run or pause |
+| `Tab` in the editor | Insert indentation |
+| `Esc`, then `Tab` | Move keyboard focus out of the editor |
+
+## Build from source
+
+Use **Node.js 22.12 or newer**, npm, and Windows for the Windows build.
+
+```sh
+git clone https://github.com/Amir-Ehsani/x86-lab.git
+cd x86-lab
+npm ci
+npm start
+```
+
+Create the portable executable with
+
+```sh
+npm run portable:win
+```
+
+The build writes `x86-Lab-1.2.0-Portable.exe` to `release/`. Dependencies, generated builds, local test profiles, and temporary screenshots are excluded from Git.
+
+## Execution model
+
+[Keystone](https://github.com/AlexAltea/keystone.js) assembles the source, [Unicorn](https://github.com/AlexAltea/unicorn.js) executes the machine code, and [Capstone](https://github.com/AlexAltea/capstone.js) decodes instructions for the visualizer.
+
+Programs use **1 MiB of sandbox memory**. The console supports Linux-style `write` and `exit`, plus DOS interrupt `21h` print and exit services. Instruction coverage depends on the assembler, emulator, and selected CPU mode. Some specialized register families are labeled **Reference** in the inspector. Programs that require a complete operating system, firmware, hardware devices, or additional CPU extensions need an environment providing those services.
+
+The light and dark themes follow [Primer's color guidance](https://primer.style/product/getting-started/foundations/color-usage/). Third-party licenses and source links are retained with the dependencies.
+
+---
+
+Built by [Amir Ehsani](https://amir-ehsani.xyz).
